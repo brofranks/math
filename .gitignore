@@ -1,0 +1,15 @@
+# Lean build output (one .lake/ per project)
+.lake/
+__pycache__/
+
+# LaTeX build artifacts (paper sources and PDFs are tracked)
+*.aux
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc

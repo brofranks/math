@@ -1,0 +1,204 @@
+\begin{thebibliography}{AKKNS21}
+
+\bibitem[ADG10]{afrati-damigos-gergatsoulis-2010-containment}
+Foto~N. Afrati, Matthew Damigos, and Manolis Gergatsoulis.
+\newblock Query containment under bag and bag-set semantics.
+\newblock {\em Information Processing Letters}, 110(10):360--369, 2010.
+\newblock \url{https://doi.org/10.1016/j.ipl.2010.02.017}.
+
+\bibitem[AKKNS20]{abo-khamis-et-al-2020-decision-problems}
+Mahmoud Abo~Khamis, Phokion~G. Kolaitis, Hung~Q. Ngo, and Dan Suciu.
+\newblock Decision problems in information theory.
+\newblock In {\em 47th International Colloquium on Automata, Languages, and
+  Programming (ICALP 2020)}, volume 168 of {\em Leibniz International
+  Proceedings in Informatics}, pages 106:1--106:20. Schloss Dagstuhl, 2020.
+\newblock \url{https://doi.org/10.4230/LIPIcs.ICALP.2020.106}.
+
+\bibitem[AKKNS21]{abo-khamis-et-al-2021-bag-containment}
+Mahmoud Abo~Khamis, Phokion~G. Kolaitis, Hung~Q. Ngo, and Dan Suciu.
+\newblock Bag query containment and information theory.
+\newblock {\em ACM Transactions on Database Systems}, 46(3), September 2021.
+\newblock Article~12, 39 pages. \url{https://doi.org/10.1145/3472391}.
+
+\bibitem[BBEFP21]{bamiloshin-et-al-2021-common-information}
+Michael Bamiloshin, Aner Ben-Efraim, Oriol Farr{\`a}s, and Carles Padr{\'o}.
+\newblock Common information, matroid representation, and secret sharing for
+  matroid ports.
+\newblock {\em Designs, Codes and Cryptography}, 89(1):143--166, 2021.
+\newblock \url{https://doi.org/10.1007/s10623-020-00811-1}.
+  \href{https://arxiv.org/abs/2002.08108v2}{arXiv:2002.08108v2}.
+
+\bibitem[BRRW25]{blekherman-et-al-2025-domination}
+Grigoriy Blekherman, Annie Raymond, Alexander Razborov, and Fan Wei.
+\newblock On domination exponents for pairs of graphs.
+\newblock \href{https://arxiv.org/abs/2506.12151}{arXiv:2506.12151}, 2025.
+
+\bibitem[CV93]{chaudhuri-vardi-1993-optimization}
+Surajit Chaudhuri and Moshe~Y. Vardi.
+\newblock Optimization of real conjunctive queries.
+\newblock In {\em Proceedings of the Twelfth ACM SIGACT-SIGMOD-SIGART Symposium
+  on Principles of Database Systems}, pages 59--70. ACM, 1993.
+\newblock \url{https://doi.org/10.1145/153850.153856}.
+
+\bibitem[CY02]{chan-yeung-2002-group-theory}
+Terence~H. Chan and Raymond~W. Yeung.
+\newblock On a relation between information inequalities and group theory.
+\newblock {\em IEEE Transactions on Information Theory},
+  48(7):\allowbreak{}1992--1995, July 2002.
+\newblock \url{https://doi.org/10.1109/TIT.2002.1013138}.
+
+\bibitem[DFZ09]{dougherty-freiling-zeger-2009-linear-rank}
+Randall Dougherty, Chris Freiling, and Kenneth Zeger.
+\newblock Linear rank inequalities on five or more variables.
+\newblock \href{https://arxiv.org/abs/0910.0284v3}{arXiv:0910.0284v3}, 2009.
+\newblock Revised 2010.
+
+\bibitem[Dud22]{dudenhefner-2022-counter-machines}
+Andrej Dudenhefner.
+\newblock Certified decision procedures for two-counter machines.
+\newblock In {\em 7th International Conference on Formal Structures for
+  Computation and Deduction (FSCD 2022)}, volume 228 of {\em Leibniz
+  International Proceedings in Informatics}, pages 16:1--16:18. Schloss
+  Dagstuhl, 2022.
+\newblock \url{https://doi.org/10.4230/LIPIcs.FSCD.2022.16}.
+
+\bibitem[Fra26]{franks-math}
+Brody Franks.
+\newblock Undecidability of information inequalities, December 2026.
+\newblock
+  \url{https://github.com/brofranks/math/tree/main/information-inequalities}.
+
+\bibitem[GMM17]{gomez-mejia-montoya-2017-algebraic}
+Arley Gomez, Carolina Mejia, and J.~Andres Montoya.
+\newblock Defining the almost-entropic regions by algebraic inequalities.
+\newblock {\em International Journal of Information and Coding Theory},
+  4(1):1--18, 2017.
+\newblock \url{https://doi.org/10.1504/IJICOT.2017.081456}.
+
+\bibitem[HN11]{hatami-norine-2011-undecidability}
+Hamed Hatami and Serguei Norine.
+\newblock Undecidability of linear inequalities in graph homomorphism
+  densities.
+\newblock {\em Journal of the American Mathematical Society}, 24(2):547--565,
+  2011.
+\newblock \url{https://doi.org/10.1090/S0894-0347-2010-00687-X}.
+
+\bibitem[HTZ16]{herrmann-tsukamoto-ziegler-2016-consistency}
+Christian Herrmann, Yasuyuki Tsukamoto, and Martin Ziegler.
+\newblock On the consistency problem for modular lattices and related
+  structures.
+\newblock {\em International Journal of Algebra and Computation},
+  26(8):1573--1595, 2016.
+\newblock \url{https://doi.org/10.1142/S0218196716500697}.
+
+\bibitem[IR95]{ioannidis-ramakrishnan-1995-containment}
+Yannis~E. Ioannidis and Raghu Ramakrishnan.
+\newblock Containment of conjunctive queries: Beyond relations as sets.
+\newblock {\em ACM Transactions on Database Systems}, 20(3):288--324, September
+  1995.
+\newblock \url{https://doi.org/10.1145/211414.211419}.
+
+\bibitem[JKV06]{jayram-kolaitis-vee-2006-containment}
+T.~S. Jayram, Phokion~G. Kolaitis, and Erik Vee.
+\newblock The containment problem for {\emph{real}} conjunctive queries with
+  inequalities.
+\newblock In {\em Proceedings of the Twenty-Fifth ACM SIGMOD-SIGACT-SIGART
+  Symposium on Principles of Database Systems}, pages 80--89. ACM, 2006.
+\newblock \url{https://doi.org/10.1145/1142351.1142363}.
+
+\bibitem[Kin11]{kinser-2011-subspace-arrangements}
+Ryan Kinser.
+\newblock New inequalities for subspace arrangements.
+\newblock {\em Journal of Combinatorial Theory, Series A}, 118(1):152--161,
+  2011.
+\newblock \url{https://doi.org/10.1016/j.jcta.2009.10.014}.
+
+\bibitem[KLM26]{konstantinidis-li-mogavero-2026-attacking}
+George Konstantinidis, Xinzhuo Li, and Fabio Mogavero.
+\newblock Attacking {Diophantus}: Special cases of bag containment.
+\newblock \href{https://arxiv.org/abs/2609.30956}{arXiv:2609.30956}, 2026.
+
+\bibitem[KR11]{kopparty-rossman-2011-homomorphism-domination}
+Swastik Kopparty and Benjamin Rossman.
+\newblock The homomorphism domination exponent.
+\newblock {\em European Journal of Combinatorics}, 32(7):1097--1114, 2011.
+\newblock \url{https://doi.org/10.1016/j.ejc.2011.03.009}.
+
+\bibitem[KR13]{kaced-romashchenko-2013-conditional}
+Tarik Kaced and Andrei Romashchenko.
+\newblock Conditional information inequalities for entropic and almost entropic
+  points.
+\newblock {\em IEEE Transactions on Information Theory}, 59(11):7149--7167,
+  2013.
+\newblock \url{https://doi.org/10.1109/TIT.2013.2274614}.
+
+\bibitem[KY26]{kuehne-yashfe-2026-entropic}
+Lukas K{\"u}hne and Geva Yashfe.
+\newblock On entropic and almost multilinear representability of matroids.
+\newblock {\em Duke Mathematical Journal}, 175(8):1363--1451, 2026.
+\newblock \url{https://doi.org/10.1215/00127094-2025-0047}.
+
+\bibitem[Li23]{li-2023-undecidability}
+Cheuk~Ting Li.
+\newblock Undecidability of network coding, conditional information
+  inequalities, and conditional independence implication.
+\newblock {\em IEEE Transactions on Information Theory}, 69(6):3493--3510, June
+  2023.
+\newblock \url{https://doi.org/10.1109/TIT.2023.3247570}.
+
+\bibitem[Mat07]{matus-2007-infinitely-many}
+Franti{\v{s}}ek Mat{\'u}{\v{s}}.
+\newblock Infinitely many information inequalities.
+\newblock In {\em 2007 IEEE International Symposium on Information Theory},
+  pages 41--44. IEEE, 2007.
+\newblock \url{https://doi.org/10.1109/ISIT.2007.4557201}.
+
+\bibitem[Min67]{minsky-1967-computation}
+Marvin Minsky.
+\newblock {\em Computation: Finite and Infinite Machines}.
+\newblock Prentice-Hall, Englewood Cliffs, NJ, 1967.
+
+\bibitem[MMRV02]{makarychev-et-al-2002-non-shannon}
+Konstantin Makarychev, Yury Makarychev, Andrei Romashchenko, and Nikolai
+  Vereshchagin.
+\newblock A new class of non-{Shannon}-type inequalities for entropies.
+\newblock {\em Communications in Information and Systems}, 2(2):147--166, 2002.
+\newblock \url{https://doi.org/10.4310/CIS.2002.v2.n2.a3}.
+
+\bibitem[MON25]{marcinkowski-ostropolski-nalewaja-2025-containment}
+Jerzy Marcinkowski and Piotr Ostropolski-Nalewaja.
+\newblock Bag semantics query containment: The {CQ} vs. {UCQ} case and other
+  stories.
+\newblock {\em Proceedings of the ACM on Management of Data}, 3(5), 2025.
+\newblock Article~275, 24 pages. \url{https://doi.org/10.1145/3767711}.
+
+\bibitem[{Ope}26]{openai-2026-sidorenko-counterexample}
+{OpenAI}.
+\newblock A counterexample to {Sidorenko}'s conjecture.
+\newblock OpenAI Math Release preprint, September 2026.
+\newblock
+  \href{https://github.com/openai/math/blob/main/preprints/A-counterexample-to-Sidorenkos-conjecture-September-23-2026/paper.pdf}{Manuscript}.
+
+\bibitem[Tak26]{takahashi-2026-entropy-region}
+Yohsuke Takahashi.
+\newblock Semialgebraicity of the four-variable entropy region.
+\newblock Lean formalization, {Left to Solve}, November 2026.
+\newblock Disproof,
+  \href{https://github.com/lefttosolve2/open-math-agents/pull/34235}{PR~34235};
+  \href{https://github.com/lefttosolve2/open-math-agents/blob/cf71e1a42eeb86ea579bf51c75cf4d0f4ec81736/proofs/itp-entropy-region.lean}{proof
+  source}.
+
+\bibitem[Yas25]{yashfe-2025-recognition}
+Geva Yashfe.
+\newblock On the recognition problem for limits of entropy functions.
+\newblock \href{https://arxiv.org/abs/2509.06302}{arXiv:2509.06302}, September
+  2025.
+
+\bibitem[ZY98]{zhang-yeung-1998-entropy}
+Zhen Zhang and Raymond~W. Yeung.
+\newblock On characterization of entropy function via information inequalities.
+\newblock {\em IEEE Transactions on Information Theory}, 44(4):1440--1452, July
+  1998.
+\newblock \url{https://doi.org/10.1109/18.681320}.
+
+\end{thebibliography}
