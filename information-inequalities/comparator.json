@@ -1,0 +1,27 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "IIP.validity_pi01Complete",
+    "IIP.validity_undecidable",
+    "IIP.rankValidity_pi01Complete",
+    "IIP.elementaryIndexValidity_pi01Complete",
+    "IIP.groupIndexValidity_pi01Complete",
+    "IIP.validity_fixed_pi01Complete",
+    "IIP.rankValidity_fixed_pi01Complete",
+    "IIP.elementaryIndexValidity_fixed_pi01Complete",
+    "IIP.groupIndexValidity_fixed_pi01Complete",
+    "IIP.bagContainment_pi01Complete",
+    "IIP.bagContainment_undecidable",
+    "IIP.homDomination_pi01Complete",
+    "IIP.homDomination_undecidable"
+  ],
+  "definition_names": [
+    "IIP.Fixed.cutoff"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -1,0 +1,703 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[colorlinks]{hyperref}
+\hypersetup{
+  allcolors=blue!50!black,
+  pdftitle={The Information Inequality Problem Is Undecidable},
+  pdfauthor={Brody Franks}
+}
+\usepackage{xurl}
+\usepackage[nameinlink,capitalize]{cleveref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\crefname{lemma}{lemma}{lemmas}
+\Crefname{lemma}{Lemma}{Lemmas}
+\newtheorem{proposition}[theorem]{Proposition}
+\crefname{proposition}{proposition}{propositions}
+\Crefname{proposition}{Proposition}{Propositions}
+% Preserve theorem reference types on arXiv's TeX Live 2025.
+\AddToHook{env/theorem/begin}{\crefalias{theorem}{theorem}}
+\AddToHook{env/lemma/begin}{\crefalias{theorem}{lemma}}
+\AddToHook{env/proposition/begin}{\crefalias{theorem}{proposition}}
+\numberwithin{equation}{section}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\err}{\mathsf{E}}
+\DeclareMathOperator{\rec}{rec}
+\DeclareMathOperator{\TC}{TC}
+\newcommand{\termset}{\mathcal{S}}
+\newcommand{\cfg}{\mathsf{C}}
+
+\title{The Information Inequality Problem Is Undecidable}
+\author{Brody Franks\thanks{Generative AI played a substantial role in this work. The author used models from OpenAI and Anthropic to develop and critically examine the mathematical arguments, construct the accompanying Lean formalization~\cite{franks-math}, and prepare the manuscript. The author assumes full responsibility for the contents of this paper.}\\
+  \normalsize University of Washington}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  We prove that the validity problem for unconditional information inequalities with integer coefficients is $\Pi^0_1$-complete (co-r.e.-complete) under computable many-one reductions, and hence undecidable. Our proof proceeds in two stages. First, we encode the configurations of a counter machine as subspaces of a finite-dimensional vector space and use exponential growth in dimension to distinguish halting from nonhalting computations. Second, we develop information-theoretic analogues of subspace operations and express the geometric constraints as entropy equalities. To handle arbitrary joint distributions, we use conditional entropies and mutual information to measure how far these equalities are from being satisfied. By controlling the propagation of these errors along arbitrarily long computations, we construct an unconditional information inequality that is valid if the machine does not halt and admits a finite linear counterexample if it halts. As a consequence, conjunctive query containment is $\Pi^0_1$-complete under both bag-set and bag-bag semantics, resolving a longstanding decidability question in database theory. Validity of linear rank inequalities over any fixed finite field is also $\Pi^0_1$-complete, as is validity of multiplicative inequalities in subgroup indices of finite groups, even for elementary abelian $p$-groups for any fixed prime $p$.
+\end{abstract}
+
+\section{Introduction}\label{sec:statement}
+
+A longstanding problem in information theory is to characterize the entropy region, the set of possible entropy vectors for a given number of random variables. Each vector records the joint entropy of every subset of the variables under a finitely supported joint distribution. The linear inequalities valid on this region characterize its closure, but in general not all of them follow from the basic Shannon inequalities, which express the nonnegativity of conditional entropy and conditional mutual information. Understanding valid information inequalities is also important in database theory, combinatorics, and algebra, as we discuss later in this introduction. Despite extensive work on the subject, it has remained open whether the validity of a given information inequality can be decided algorithmically. We prove that the information inequality problem is undecidable. More strongly, we show that it is $\Pi^0_1$-complete (complete for the class of co-recursively enumerable problems).
+
+To formulate the problem, let $X_1, \ldots, X_n$ be random variables with finite support. For $S \subseteq [n] = \{1, \ldots, n\}$, write $X_S = (X_i)_{i \in S}$ and define $h(S) = H(X_S)$, where $H$ denotes Shannon entropy in bits, with $h(\varnothing) = 0$. A set function $h$ is \emph{entropic} if it arises in this way. We identify $h$ with the vector of its values $(h(S))_{S \subseteq [n]}$.
+
+An information inequality is an inequality of the form
+\[
+  L(h) = \sum_{S \subseteq [n]} a_S h(S) \geq 0,
+\]
+where $a_S \in \mathbb{R}$ for every $S \subseteq [n]$. An information inequality is \emph{valid} if it holds for every entropic function on $[n]$. For the decision problem, we restrict attention to integer coefficients (or, equivalently, rational coefficients). The \emph{information inequality problem} (IIP) takes $n$ and the coefficients $a_S$ as input and asks whether the inequality is valid.
+
+Let $\Gamma_n^*$ denote the entropy region, the set of entropic functions on $[n]$. Its closure $\overline{\Gamma_n^*}$ is a closed convex cone, the \emph{almost entropic cone}, whose elements are called \emph{almost entropic functions}. By continuity, an information inequality is valid if and only if it holds throughout this cone. The separation theorem for closed convex cones further shows that the valid information inequalities characterize $\overline{\Gamma_n^*}$.
+
+The Shannon inequalities define a polyhedral cone containing $\overline{\Gamma_n^*}$. Zhang and Yeung~\cite{zhang-yeung-1998-entropy} showed that this inclusion is strict already for $n = 4$. Mat\'u\v{s}~\cite{matus-2007-infinitely-many} subsequently showed that $\overline{\Gamma_4^*}$ is not polyhedral. G\'omez et al.~\cite{gomez-mejia-montoya-2017-algebraic} investigated whether this cone is semialgebraic, and more recently a Lean formalization~\cite{takahashi-2026-entropy-region} (with no accompanying paper known to us) established that it is not. Nonsemialgebraicity does not by itself imply undecidability of IIP. Abo Khamis et al.~\cite{abo-khamis-et-al-2020-decision-problems} established upper bounds in the arithmetical hierarchy for several decision problems involving information inequalities. In particular, they showed that IIP belongs to $\Pi^0_1$, but left open whether it is decidable. Our main result is the following.
+
+\begin{theorem}\label{thm:main}
+Given $n$ and integers $(a_S)_{S \subseteq [n]}$, deciding whether $\sum_{S \subseteq [n]} a_Sh(S) \geq 0$ holds for every entropic function on $[n]$ is $\Pi^0_1$-complete under computable many-one reductions.
+\end{theorem}
+
+Here $\Pi^0_1$-completeness means that invalidity is recursively enumerable and that every problem with recursively enumerable complement admits a computable many-one reduction to validity. For the upper bound, we recall the argument of Abo Khamis et al.~\cite{abo-khamis-et-al-2020-decision-problems}. By continuity, every invalid inequality has a counterexample with rational probabilities. If $D$ is a common positive denominator of these probabilities, then $DL(h)$ is an integer linear combination of logarithms of positive rational numbers, so $2^{DL(h)}$ can be compared with $1$ using rational arithmetic. Enumerating finite joint distributions with rational probabilities therefore recognizes invalidity. We establish the matching hardness result.
+
+For comparison, Li~\cite{li-2023-undecidability} established undecidability of conditional information inequalities, whose premises are linear entropy equalities. That result does not settle the unconditional problem. One obstacle is that certain conditional information inequalities cannot be made unconditional by adding linear combinations of their premises, as Kaced and Romashchenko~\cite{kaced-romashchenko-2013-conditional} showed. In our reduction, each premise has the form $E_j(h) = 0$, where $E_j$ is an integer linear combination of joint entropies that is nonnegative on all entropic functions. We sum these expressions to obtain a total error that vanishes if and only if all the premises hold. For a nonhalting computation, we show that adding a computable multiple of this error to the left-hand side of the conclusion gives a valid unconditional information inequality.
+
+K\"uhne and Yashfe~\cite{kuehne-yashfe-2026-entropic} established undecidability of both entropic and almost-multilinear representability of matroids. Yashfe~\cite{yashfe-2025-recognition} showed that deciding whether an integer vector belongs to $\overline{\Gamma_n^*}$ is undecidable when $n$ is part of the input. In contrast, our result establishes undecidability of the corresponding membership problem for the dual of $\overline{\Gamma_n^*}$, the cone of coefficient vectors of valid information inequalities. Convex duality relates the two problems but does not by itself give a computable reduction between them.
+
+For the database consequences, we consider conjunctive queries whose bodies consist of relational atoms. Under bag semantics, one query is contained in another if, on every finite database, the multiplicity of each answer in the first query's output is at most that in the second. We derive the containment results using the max-information inequality problem (Max-IIP), which generalizes IIP to finite disjunctions. Given integer-coefficient information inequalities $L_j(h) \geq 0$ for $1 \leq j \leq k$, Max-IIP asks whether $\max_{1 \leq j \leq k}L_j(h) \geq 0$ holds for every entropic function $h$. Abo Khamis et al.~\cite{abo-khamis-et-al-2021-bag-containment} established a many-one equivalence between Max-IIP and containment of Boolean conjunctive queries under bag-set semantics (input relations are sets), where the containing query is $\alpha$-acyclic and the vocabulary is part of the input. Since IIP is the special case $k = 1$, \Cref{thm:main} gives $\Pi^0_1$-hardness of Max-IIP. The same upper-bound argument applies to finite disjunctions, so Max-IIP is $\Pi^0_1$-complete, as is bag-set containment under the stated restrictions. Jayram et al.~\cite{jayram-kolaitis-vee-2006-containment} give a vocabulary-preserving reduction from bag-set to bag-bag containment, in which input relations may also have multiplicities. Since noncontainment is recursively enumerable in either case, unrestricted bag-set and bag-bag containment are $\Pi^0_1$-complete.
+
+Our result thus settles the longstanding decidability question for containment of individual conjunctive queries under bag semantics, dating back to the work of Chaudhuri and Vardi~\cite{chaudhuri-vardi-1993-optimization}. Ioannidis and Ramakrishnan~\cite{ioannidis-ramakrishnan-1995-containment} proved undecidability for unions of conjunctive queries by a reduction from Hilbert's tenth problem, using unions to represent sums of monomials. Subsequent work broadened the range of decidable cases~\cite{afrati-damigos-gergatsoulis-2010-containment,abo-khamis-et-al-2021-bag-containment,konstantinidis-li-mogavero-2026-attacking}. Jayram et al.~\cite{jayram-kolaitis-vee-2006-containment} established undecidability for conjunctive queries with disequality predicates, and other variants of the containment problem were shown to be undecidable~\cite{marcinkowski-ostropolski-nalewaja-2025-containment}, but containment for arbitrary pairs of conjunctive queries remained open.
+
+Under bag-set semantics, evaluating a Boolean conjunctive query amounts to counting homomorphisms from its canonical relational structure to the database. Write $\hom(F, T)$ for the number of homomorphisms from $F$ to $T$. The bag-set result thus establishes $\Pi^0_1$-completeness of the homomorphism domination problem for finite relational structures, which asks, given two structures $F, G$ over a common vocabulary, whether $\hom(F, T) \geq \hom(G, T)$ for every finite structure $T$ of that vocabulary. This is the relational version of the graph problem studied by Kopparty and Rossman~\cite{kopparty-rossman-2011-homomorphism-domination}. Jayram et al.~\cite{jayram-kolaitis-vee-2006-containment} also give a reduction from unrestricted bag-bag containment to bag-set containment over a single binary relation. The vocabulary-preserving reduction from bag-set to bag-bag containment then gives hardness for the latter over the same vocabulary. Thus both containment problems remain $\Pi^0_1$-complete over a vocabulary consisting of a single binary relation. In particular, homomorphism domination for finite directed graphs, allowing loops, is $\Pi^0_1$-complete.
+
+For linear rank inequalities valid over all fields, Dougherty et al.~\cite{dougherty-freiling-zeger-2009-linear-rank} and Kinser~\cite{kinser-2011-subspace-arrangements} showed that, for each $n > 4$, there are inequalities on $n$ variables that do not follow from substitution instances of inequalities on fewer variables. Our reduction gives a computability-theoretic limitation: validity of linear rank inequalities with integer coefficients over any fixed finite field $\F_q$ is $\Pi^0_1$-complete. Multiplying a linear rank function over $\F_q$ by $\log_2 q$ gives an entropic function (\Cref{sec:geometry}), so every valid information inequality also holds for linear rank functions. Conversely, \Cref{sec:reduction} shows that every invalid inequality produced by the reduction has a counterexample whose entropy vector is $\log_2 q$ times a linear rank function over $\F_q$. Invalidity for linear rank inequalities is recursively enumerable by enumerating finite matrices over $\F_q$ and computing ranks. Consequently, with the number of variables unrestricted, there is no sound and complete effective proof system for information inequalities or for linear rank inequalities over a fixed finite field, since enumerating proofs would make validity recursively enumerable as well.
+
+The same reduction establishes $\Pi^0_1$-completeness of validity of multiplicative inequalities in subgroup indices with integer exponents, even for elementary abelian $p$-groups for each fixed prime $p$. As in Chan and Yeung~\cite{chan-yeung-2002-group-theory}, if $g$ is uniform on a finite group $G$ and $G_1, \ldots, G_n$ are subgroups, the coset variables $X_i = gG_i$ satisfy $H(X_S) = \log_2[G:\bigcap_{i \in S} G_i]$ for nonempty $S$. Every valid information inequality $\sum_S a_Sh(S) \geq 0$ therefore gives a valid inequality
+\[
+  \prod_{\varnothing \ne S \subseteq [n]}
+  [G:\bigcap_{i \in S} G_i]^{a_S} \geq 1.
+\]
+Conversely, a linear counterexample $X_i = L_i(Z)$ over $\F_p$, with $Z$ uniform on a finite vector space $V$, refutes the subgroup-index inequality for $G = (V, +)$ and $G_i = \ker L_i$, since each $X_i$ and the coset $Z + G_i$ determine one another. This proves hardness for both classes of finite groups. For the upper bound, enumerate finite groups (respectively, finite vector spaces over $\F_p$) and their subgroups, and test the integer-exponent inequality by rational arithmetic.
+
+The supplementary Lean development includes formal proofs of the main theorem and its linear rank and subgroup-index consequences. It also gives separate reductions establishing $\Pi^0_1$-completeness of unrestricted bag-bag containment and directed graph homomorphism domination.
+
+\subsection{Outline of the reduction}
+
+Fix a universal deterministic counter machine $M$ with finitely many states and $d$ counters taking nonnegative integer values. A \emph{configuration} $x = (s, m_1, \ldots, m_d)$ consists of the current state $s$, which determines the next instruction, and the current counter values $m_1, \ldots, m_d$. An instruction either increments a counter, branches according to whether a counter is zero (decrementing it if positive), or halts. On input $m$, the initial configuration is $(s_0, m, 0, \ldots, 0)$, where $s_0$ is the initial state. The set of inputs on which $M$ halts is $\Sigma^0_1$-complete~\cite{minsky-1967-computation,dudenhefner-2022-counter-machines}. This input convention can be realized by simulating a fixed Turing machine recognizing a $\Sigma^0_1$-complete set of unary inputs. Its two tape stacks are encoded as integers in a fixed base, with finitely many scratch counters for stack operations. The unary input stack is initialized by decrementing the first counter and pushing one symbol per decrement.
+
+We impose a finite system of constraints on subspaces and linear maps and represent each configuration by an expression in these objects. The constraints force the dimension of each successive configuration subspace to be at least $r$ times that of the preceding one, for an integer $r \geq 2$. In any finite-dimensional realization of the constraints for a nonhalting computation, the initial configuration subspace must therefore be zero. For a halting computation, we construct a realization with a nonzero initial configuration subspace. The main difficulty is to obtain a quantitative version of this distinction for arbitrary entropic functions. We need approximate intersections that can be used repeatedly, with error bounds that allow exponential growth to dominate the accumulated errors.
+
+Given $m$, we choose a finite set of variables for the output inequality. We define the total error $\err_m(h)$ as an integer linear combination of their joint entropies that is nonnegative for every entropic function $h$ and zero if and only if all the entropy equalities encoding the geometry hold. The entropy $h(\cfg_m)$ of one of these variables plays the role of the dimension of the initial configuration subspace. Writing $M(m)$ for the computation on input $m$, we establish two implications.
+\begin{align}
+  M(m)\text{ halts}\quad &\Longrightarrow \quad
+  \exists h\ \bigl(\err_m(h) = 0, \ h(\cfg_m) > 0\bigr), \label{eq:halting-plan} \\
+  M(m)\text{ does not halt}\quad &\Longrightarrow \quad
+  h(\cfg_m) \leq K(m)\err_m(h)\quad
+  \text{for every entropic function }h, \label{eq:nonhalting-plan}
+\end{align}
+where $h$ ranges over entropic functions on the chosen variables and $K(m)$ is a positive integer computable from $m$. Together, \eqref{eq:halting-plan} and \eqref{eq:nonhalting-plan} show that the information inequality
+\begin{equation}\label{eq:output}
+  K(m)\err_m(h) - h(\cfg_m) \geq 0
+\end{equation}
+is valid if and only if $M(m)$ does not halt.
+
+For a nonhalting computation, proving only that $\err_m(h) = 0 \Rightarrow h(\cfg_m) = 0$ would establish a conditional information inequality. To obtain the unconditional inequality, we need the stronger bound \eqref{eq:nonhalting-plan}, which also applies when $\err_m(h) > 0$. The variables of the output inequality alone need not represent every configuration of an infinite computation. For each finite prefix of $N$ transitions, we therefore extend $h$ to an almost entropic function by adjoining auxiliary variables while preserving the full joint entropy. In this extension, we obtain nonnegative quantities $c_t$ satisfying
+\[
+  r c_t \leq c_{t + 1} + p_t\err_m(h),
+  \qquad c_0 = h(\cfg_m), \qquad c_N \leq H_*,
+\]
+where $c_t$ is the entropy associated with the configuration after $t$ transitions, $r$ is the growth factor, and $p_t$ depends on the current counter values. Here $H_*$ is the full joint entropy under $h$ and bounds every entropy in the extension, independently of $N$. We choose $r$ large enough that $\sum_{t \geq 0} p_t/r^{t + 1}$ has a computable upper bound $K(m)$. Summing the growth inequalities after division by $r^{t + 1}$ then gives $c_0 \leq H_*/r^N + K(m)\err_m(h)$. Letting $N$ tend to infinity proves \eqref{eq:nonhalting-plan}.
+
+The remainder of the paper develops the two stages of the proof. In \Cref{sec:geometry,sec:witness}, we construct the geometric simulation and give a finite-dimensional realization of every halting computation. In \Cref{sec:charts,sec:stable}, we develop information-theoretic analogues of subspace sums and intersections and establish error bounds for the operations used in the simulation. We apply these bounds to prove the entropy growth estimate and complete the reduction in \Cref{sec:amplification,sec:reduction}. We conclude in \Cref{sec:conclusion} with related open questions.
+
+\section{Geometric simulation of a counter machine}\label{sec:geometry}
+
+To relate subspaces to random variables, we use the standard construction of entropy functions from linear rank functions (see, e.g., \cite{dougherty-freiling-zeger-2009-linear-rank}). Let $W$ be a finite-dimensional vector space over a finite field $\F_q$ of order $q$. Choose a linear functional $\xi:W \to \F_q$ uniformly from the dual space $W^*$. For a subspace $V$ of $W$, the restriction $\xi|_V$ is a random variable whose values are linear functionals on $V$. Using the same random functional $\xi$ for subspaces $V_1, \ldots, V_k$ gives the correspondence between dimensions and joint entropies
+\begin{equation}\label{eq:rank-entropy}
+  H(\xi|_{V_1}, \ldots, \xi|_{V_k})
+  = \dim_{\F_q}(V_1 + \cdots + V_k)\log_2 q.
+\end{equation}
+To see this, note that the image of the joint restriction map is isomorphic to the dual of $V_1 + \cdots + V_k$, since every functional on the sum extends to $W$ and is determined by its restrictions to the individual subspaces. The map is linear, so the tuple of restrictions is uniform on its image, which has $q^{\dim_{\F_q}(V_1 + \cdots + V_k)}$ elements. In particular, multiplying the linear rank function $S \mapsto \dim_{\F_q}(\sum_{i \in S} V_i)$ by $\log_2 q$ gives an entropic function.
+
+We use this correspondence to turn finite-dimensional realizations of halting computations into entropy counterexamples. To establish validity for nonhalting computations, however, we must consider all entropic functions, not just those arising from subspaces. We therefore develop the simulation using subspace sums and intersections, for which we will construct information-theoretic analogues.
+
+\subsection{Graphs, images, and composition}
+
+To express linear maps and their compositions using subspace operations, we work with three subspaces $A_0, A_1, A_2$ of a finite-dimensional vector space whose sum is direct. These subspaces play the role of coordinate axes. We take their indices modulo three (e.g., $A_3 = A_0$), using the same convention for the associated maps and subspaces. Write $P \leq Q$ for subspace inclusion and use $P \vee Q = P + Q$ and $P \wedge Q = P \cap Q$ for the sum (join) and intersection (meet), respectively.
+
+For subspaces $A$ and $B$ with $A \cap B = 0$, we represent a linear map $f:A \to B$ by $F = \{x - f(x):x \in A\}$, the graph of $-f$ in $A \oplus B$. This sign convention simplifies composition, as in the lattice representation of linear maps used by Herrmann et al.~\cite{herrmann-tsukamoto-ziegler-2016-consistency}. A subspace $F$ represents a linear map defined on all of $A$ with values in $B$ if and only if
+\begin{equation}\label{eq:graph-exact}
+  F \leq A \vee B, \qquad A \leq F \vee B, \qquad F \cap B = 0.
+\end{equation}
+The last two conditions make the projection of $F$ onto $A$ surjective and injective, respectively. The inverse of this projection associates to each $x \in A$ a unique vector $x - y \in F$ with $y \in B$, giving the map $f:x \mapsto y$.
+
+We identify maps with their graphs when writing images and compositions. For composition, take $A, B, C$ to be $A_0, A_1, A_2$ in any order, so that the input, intermediate value, and output lie in separate direct summands. For $P \leq A$ and a map $g:B \to C$ represented by $G$, define
+\begin{align}
+  F[P] &= (F \vee P) \wedge B, \label{eq:image} \\
+  G \circ F &= (F \vee G) \wedge (A \vee C). \label{eq:composition}
+\end{align}
+In the first expression, a vector $x - f(x) + p$ with $p \in P$ belongs to $B$ if and only if $x = -p$, giving the vector $f(p)$. In the second expression, a vector $x - f(x) + y - g(y)$ belongs to $A \vee C$ if and only if $y = f(x)$, giving $x - g(f(x))$. The expressions therefore give the image $f(P)$ and the graph of $g \circ f$, respectively, each using only one meet.
+
+\subsection{The geometric constraints}
+
+An increment instruction has one branch, and a conditional decrement has two, according to whether the tested counter is zero or positive. Each branch $e$ has a source state $s$, a target state $s'$, and a change $\delta_{e, i} \in \{-1, 0, 1\}$ for each counter $i$. At most one counter changes in a branch, and halting states have no outgoing branches.
+
+To obtain the exponential growth outlined in \Cref{sec:statement}, we use $r \geq 2$ successor maps that are injective on the current configuration subspace, with images forming a direct sum inside the next configuration subspace. A single injective map would only ensure that the dimension does not decrease. All $r$ maps represent the same transition, so the computation remains deterministic. We choose $r$ after establishing the entropy error bounds, so that growth dominates the errors.
+
+For each $a$, introduce a subspace $\Pi_{s, a} \leq A_a$ for each state $s$ and subspaces $Z_{i, a}, P_{i, a} \leq A_a$ representing the conditions that counter $i$ is zero or positive, respectively. To represent arbitrary counter values, we apply successive shift maps $U_a:A_a \to A_{a + 1}$, starting from the subspaces $Z_{i, a}$. These shifts are shared by all counters and serve to encode their values, not to execute instructions. To represent machine transitions, introduce successor maps $T_{e, k, a}:A_a \to A_{a + 1}$ for each branch $e$ and $0 \leq k < r$. We represent all these maps by their graphs, which must satisfy \eqref{eq:graph-exact}.
+
+For each branch $e$ with source state $s$, we need a subspace $D_{e, a}$ containing all configuration subspaces in $A_a$ for which this branch is taken. With $i$ denoting the tested counter in the last two cases, set
+\[
+  D_{e, a} = \begin{cases}
+    \Pi_{s, a}, & \text{increment}, \\
+    \Pi_{s, a} \wedge Z_{i, a}, & \text{zero branch}, \\
+    \Pi_{s, a} \wedge P_{i, a}, & \text{positive branch}.
+  \end{cases}
+\]
+To ensure that successor maps transport configurations correctly, we impose the following inclusions for each branch $e$ from $s$ to $s'$, each $k$ with $0 \leq k < r$, and each $a$. The counter inclusions apply to every $i$, and the last two hold independently of $e$ and $k$.
+\begin{gather}
+  T_{e, k, a}[D_{e, a}] \leq \Pi_{s', a + 1}, \label{eq:target} \\
+  T_{e, k, a + 1} \circ U_a \leq U_{a + 1} \circ T_{e, k, a}, \label{eq:commute} \\
+  \begin{aligned}
+    T_{e, k, a}[Z_{i, a}] &\leq Z_{i, a + 1} && (\delta_{e, i} = 0), \\
+    T_{e, k, a}[Z_{i, a}] &\leq U_a[Z_{i, a}] && (\delta_{e, i} = 1), \\
+    U_{a + 1}[T_{e, k, a}[Z_{i, a}]] &\leq Z_{i, a + 2} && (\delta_{e, i} = -1),
+  \end{aligned} \label{eq:covariance} \\
+  U_a[Z_{i, a}] \leq P_{i, a + 1}, \qquad
+  U_a[P_{i, a}] \leq P_{i, a + 1}. \label{eq:positive}
+\end{gather}
+The first inclusion requires each successor to map $D_{e, a}$ into the target state subspace. The inclusion in \eqref{eq:commute} expresses commutation with the shift. Since both compositions represent maps defined on all of $A_a$, inclusion of their graphs implies equality. The inclusions in \eqref{eq:covariance} encode the three possible counter changes. Finally, \eqref{eq:positive} requires the shift to map the subspaces for zero and positive counter values into the positive-counter subspace.
+
+We also require that each $T_{e, k, a}$ is injective on $D_{e, a}$ and that the $r$ images $T_{e, k, a}[D_{e, a}]$ form a direct sum. We impose these constraints for every branch, including branches that the machine never follows on a given computation. The system depends only on the machine and $r$, not on its input or computation length.
+
+\subsection{Representing configurations and their growth}
+
+To represent arbitrarily large counter values using the same finite system, we iterate the shifts. For counter $i$, value $n$ is represented in $A_a$ by $Q_i^n(a)$, obtained by applying $n$ shifts to $Z_{i, a - n}$. The subspace $Z_{i, a - n}$ represents counter value zero but need not be the zero subspace. Recursively,
+\begin{equation}\label{eq:counter-term}
+  Q_i^0(a) = Z_{i, a}, \qquad Q_i^{n + 1}(a + 1) = U_a[Q_i^n(a)].
+\end{equation}
+To represent the full configuration $x = (s, m_1, \ldots, m_d)$, we intersect the state subspace with the subspaces for all its counter values. Define
+\begin{equation}\label{eq:configuration}
+  \cfg(x, a) = \Pi_{s, a} \wedge Q_1^{m_1}(a) \wedge \cdots
+  \wedge Q_d^{m_d}(a) \wedge A_a,
+\end{equation}
+where we take the intersections from right to left, starting with $Q_d^{m_d}(a) \wedge A_a$. The final factor $A_a$ is redundant for subspaces, but it gives a direct bound on the inclusion error in $A_a$ when we replace intersections by approximate common information. Fixing the bracketing also lets us estimate the errors by a recurrence. The subspaces representing distinct configurations need not have zero intersection, since the simulation requires only the following inclusions and growth bound.
+
+Suppose the machine moves from $x$ to $x'$ along branch $e$. We first show that $\cfg(x, a) \leq D_{e, a}$. For an increment or zero branch, this follows from \eqref{eq:configuration} and the definition of $D_{e, a}$. For a positive branch, repeated use of \eqref{eq:positive} gives $Q_i^n(a) \leq P_{i, a}$ for $n > 0$, yielding the required inclusion.
+
+Next, commute the successor map past each of the shifts defining $Q_i^{m_i}(a)$ using \eqref{eq:commute}. The counter constraints in \eqref{eq:covariance} then give
+\[
+  T_{e, k, a}[Q_i^{m_i}(a)] \leq Q_i^{m_i + \delta_{e, i}}(a + 1).
+\]
+When $\delta_{e, i} = -1$, we have $m_i > 0$. Put $b = a - m_i$, so that the shifts start in $A_b$. After commuting the successor map past the shifts, the first two maps applied to $Z_{i, b}$ are $T_{e, k, b}$ and $U_{b + 1}$. By \eqref{eq:covariance}, the image of $Z_{i, b}$ under these two maps is contained in $Z_{i, b + 2}$. Applying the remaining $m_i - 1$ shifts gives $Q_i^{m_i - 1}(a + 1)$, since $b + 2 + (m_i - 1) = a + 1$. Combining these counter inclusions with the target state inclusion \eqref{eq:target} gives $T_{e, k, a}[\cfg(x, a)] \leq \cfg(x', a + 1)$.
+
+Since $\cfg(x, a) \leq D_{e, a}$, each successor map is injective on this subspace. The resulting $r$ images form a direct sum contained in $\cfg(x', a + 1)$. Thus
+\begin{equation}\label{eq:exact-growth}
+  r\dim\cfg(x, a)
+  = \sum_{k < r} \dim T_{e, k, a}[\cfg(x, a)]
+  \leq \dim\cfg(x', a + 1).
+\end{equation}
+If the initial configuration subspace has positive dimension, repeated application of \eqref{eq:exact-growth} forces exponential growth in dimension. Since all configuration subspaces lie in the same finite-dimensional vector space, this is impossible for an infinite computation. The nonhalting bound for entropy will rely on an analogue of \eqref{eq:exact-growth} with an additive error.
+
+\section{A finite-dimensional realization of a halting computation}\label{sec:witness}
+
+For a halting computation, we use a finite tree to obtain independent successor images and an integer offset to realize the shifts that encode counter values.
+
+\begin{proposition}\label{prop:rank-witness}
+For every halting computation and every field, there is a finite-dimensional realization of the geometric constraints with a nonzero initial configuration subspace.
+\end{proposition}
+
+\begin{proof}
+Suppose a computation starting at $x_0$ first halts after $N$ transitions. For $0 \leq t \leq N$, let $x_t = (s_t, m_{t, 1}, \ldots, m_{t, d})$ denote the configuration after $t$ transitions, and set $m = \sum_i m_{0, i}$. Consider the full $r$-ary tree of depth $N$. The vertices are words of length at most $N$ over the alphabet $\{0, \ldots, r - 1\}$. The empty word is the root. A vertex $w$ at depth $t < N$ has children $wk$ for $0 \leq k < r$. All vertices at a given depth represent the same configuration, but different vertices will give distinct basis vectors.
+
+Over the given field, let $V$ have a basis consisting of vectors $e_{w, p}$ for every vertex $w$ and integer $p$ with $-(m + N) \leq p \leq 0$. Thus $V$ is the tensor product of the spaces with bases indexed by the vertices and by the offsets. At a vertex of depth $t$, the vector with offset $p = 0$ represents the configuration $x_t$, while $m_{t, i} + p$ is the shifted value of counter $i$. Since $m_{t, i} \leq m + t \leq m + N$, every required offset $-m_{t, i}$ is in the range. The shift defined next carries the vector with offset $-m_{t, i}$ to the vector with offset zero after $m_{t, i}$ applications. For a vertex $w$ of depth $t = |w|$, define the shift and successor maps on the basis by the following formulas and extend them linearly:
+\begin{align*}
+  Ue_{w, p} &= \begin{cases}
+    e_{w, p + 1}, & p < 0, \\
+    0, & p = 0,
+  \end{cases} \\
+  T_{e, k}e_{w, p} &= \begin{cases}
+    e_{wk, p}, & t < N\text{ and branch }e\text{ is taken at time }t, \\
+    0, & \text{otherwise}.
+  \end{cases}
+\end{align*}
+Let $\Pi_s$ be the span of the vectors $e_{w, 0}$ with $s_t = s$, and let $Z_i$ and $P_i$ be the spans of the vectors $e_{w, p}$ satisfying $m_{t, i} + p = 0$ and $m_{t, i} + p > 0$, respectively, where $t = |w|$ in each condition. Take $W = V \oplus V \oplus V$ and let $A_0, A_1, A_2$ be its coordinate subspaces. For each $a$, take copies of $\Pi_s, Z_i$, and $P_i$ in $A_a$ and use $U$ and $T_{e, k}$ as maps from $A_a$ to $A_{a + 1}$ to define the graphs $U_a$ and $T_{e, k, a}$. The sum of the $A_a$ is direct, the state and counter subspaces lie in their respective $A_a$, and the graph conditions hold by construction. It remains to verify the transition constraints.
+
+\emph{Commutation and positivity.} The shift and each successor act on separate tensor factors, so they commute, giving \eqref{eq:commute}. The shift sends a basis vector with nonnegative shifted counter value either to a basis vector with that value increased by one or to the zero vector. This proves \eqref{eq:positive}.
+
+\emph{Counter changes.} At a vertex $w$ of depth $t$ where the machine takes branch $e$, consider the offset $p = -m_{t, i}$ for which the shifted counter value is zero. At each child of $w$, the offset for which this value is zero is $p$ if the counter is unchanged and $p - 1$ if it increases. In the latter case, $t < N$ implies $m_{t, i} \leq m + N - 1$, so $p - 1$ is in the offset range. Applying the shift to the vector at offset $p - 1$ in the child gives the successor vector at offset $p$. If the counter decreases, then $m_{t, i} > 0$ and $p < 0$, so applying the shift to the successor vector gives the vector at $p + 1$, for which the shifted counter value is zero. These are the three inclusions in \eqref{eq:covariance}. At vertices where the machine does not take branch $e$, the successor maps give zero and the inclusions hold automatically.
+
+\emph{Successor images.} By the definitions of $\Pi_s, Z_i$, and $P_i$, the subspace $D_{e, a}$ is spanned (in the copy of $V$ in $A_a$) by the vectors $e_{w, 0}$ at vertices where the machine takes branch $e$. Each successor map sends these basis vectors to distinct child vectors, so it is injective on $D_{e, a}$. For different $k$, the images are spanned by disjoint sets of basis vectors and hence form a direct sum. Each child vector belongs to the target state subspace, which proves \eqref{eq:target}.
+
+For the initial configuration, the calculation in $V$ gives
+\begin{equation}\label{eq:root}
+  e_{\varnothing, 0} \in \Pi_{s_0}, \qquad
+  e_{\varnothing, 0} = U^{m_{0, i}}e_{\varnothing, -m_{0, i}}
+  \in U^{m_{0, i}}Z_i\quad(1 \leq i \leq d).
+\end{equation}
+Thus $\cfg(x_0, 0)$ contains the nonzero vector corresponding to $e_{\varnothing, 0}$ in $A_0$. The construction also applies when $m = 0$ or $N = 0$.
+
+\end{proof}
+
+The rank--entropy correspondence \eqref{eq:rank-entropy} will turn this construction into a counterexample whenever the machine halts. To establish validity in the nonhalting case, we next develop an interpretation of the geometric constraints for arbitrary entropic functions.
+
+\section{Sums and intersections of information}\label{sec:charts}
+
+By the rank--entropy correspondence, the restrictions to two subspaces, taken together, represent their sum. To represent intersections, we need common information, which need not exist for arbitrary pairs of random variables. We use triples of variables to construct approximate common information and bound the accumulation of errors under repeated intersections.
+
+\subsection{Common information and entropy extensions}
+
+For tuples $P$ and $Q$ of random variables, write $PQ$ for their concatenation. We use the usual definitions of conditional entropy and conditional mutual information for tuples $P, Q$, and $R$.
+\[
+  H(P \mid Q) = H(PQ) - H(Q), \qquad
+  I(P; Q \mid R) = H(PR) + H(QR) - H(PQR) - H(R).
+\]
+Both quantities are nonnegative by the Shannon inequalities. Tuples may overlap, and their joint entropies depend only on the sets of variables they contain. We write $I(P; Q)$ for the mutual information without conditioning.
+
+An \emph{extension} of $h \in \overline{\Gamma_n^*}$ to $n + k$ variables is an almost entropic function $\widetilde h \in \overline{\Gamma_{n + k}^*}$ that satisfies $\widetilde h(S) = h(S)$ for all $S \subseteq [n]$. Such an extension preserves the full joint entropy if $\widetilde h([n + k]) = h([n])$. For almost entropic functions, we continue to write $H(X_S) = h(S)$ even when no joint distribution realizes $h$. The same formulas for conditional entropy and mutual information apply, and the Shannon inequalities hold by continuity. We say that $P$ determines $Q$ if $H(Q \mid P) = 0$, and that tuples are jointly independent if their joint entropy equals the sum of their entropies.
+
+A \emph{common-information variable} $J$ for tuples $P$ and $Q$ satisfies $H(J \mid P) = H(J \mid Q) = 0$ and $H(J) = I(P; Q)$. Equivalently, each tuple determines $J$, and $I(P; Q \mid J) = 0$. For subspaces $U, V$ of $W$, $\xi|_{U \cap V}$ is a common-information variable for $\xi|_U$ and $\xi|_V$, by \eqref{eq:rank-entropy} and the dimension formula for subspace sums and intersections. For arbitrary tuples, we measure the error in the common-information conditions by
+\begin{equation}\label{eq:gate}
+  g(P, Q; J) = H(J \mid P) + H(J \mid Q) + I(P; Q \mid J).
+\end{equation}
+All three terms are nonnegative, and $g(P, Q; J) = 0$ is equivalent to the common-information conditions. To construct $J$ with a controlled error, we use the Ahlswede--K\"orner extension property in the form stated in Bamiloshin et al.~\cite{bamiloshin-et-al-2021-common-information}.
+
+\begin{lemma}[Ahlswede--K\"orner extension]\label{lem:ak}
+Let $h \in \overline{\Gamma_n^*}$ and let $P, Q, W$ be tuples of its variables. There exists an almost entropic extension by one variable $J$ such that
+\begin{equation}\label{eq:ak}
+  \begin{aligned}
+    H(J \mid PQ) &= 0, & H(P \mid J) &= H(P \mid W), \\
+    H(Q \mid J) &= H(Q \mid W), & H(PQ \mid J) &= H(PQ \mid W).
+  \end{aligned}
+\end{equation}
+\end{lemma}
+
+The condition $H(J \mid PQ) = 0$ ensures that the extension preserves the full joint entropy. As in Makarychev et al.~\cite{makarychev-et-al-2002-non-shannon}, expanding the terms of \eqref{eq:gate} using \eqref{eq:ak} gives
+\begin{equation}\label{eq:tension}
+  \begin{aligned}
+    H(J \mid P) &= I(Q; W \mid P), \\
+    H(J \mid Q) &= I(P; W \mid Q), \\
+    I(P; Q \mid J) &= I(P; Q \mid W).
+  \end{aligned}
+\end{equation}
+
+\subsection{Representing subspaces by triples}
+
+To construct approximate common information, we represent each subspace using three restrictions of linear functionals. Choose independent uniform random linear functionals $\xi$ and $\zeta$ on $W$ over a finite field. For $P \leq W$, use the triple
+\begin{equation}\label{eq:three-observations}
+  (\xi|_P, \zeta|_P, (\xi + \zeta)|_P),
+\end{equation}
+of which any two components determine the third by addition or subtraction. The functionals $\xi, \zeta$, and $\xi + \zeta$ are pairwise independent. Using the same pair $\xi, \zeta$ for all subspaces therefore gives three pairwise independent groups of restrictions, one for each functional. We use both pairwise independence and the ability to recover one component from the other two to construct approximate meets.
+
+We assign triples of variables to the subspaces and graphs used to define the geometric constraints in \Cref{sec:geometry} and to certain meets. These are the variables of the output inequality. Let $M_i$ be the tuple of variables assigned as the $i$th component of these triples, for $i = 1, 2, 3$. The groups $M_i$ are indexed by the components of triples, not by the subspaces $A_a$. Further meets use auxiliary variables in almost entropic extensions. We specify which meets are assigned variables in \Cref{sec:stable,sec:reduction}.
+
+We consider triples $P = (P_1, P_2, P_3)$ of tuples with $H(P_i \mid M_i) = 0$ for each $i$. We measure the error in pairwise independence of the groups and the reconstruction error of $P$ by
+\[
+  \mu = \sum_{1 \leq i < j \leq 3} I(M_i; M_j), \qquad
+  \rec(P) = \sum_{i = 1}^3 H(P_i \mid P_jP_k),
+\]
+where in each summand defining $\rec(P)$ the indices $j$ and $k$ are the other two elements of $\{1, 2, 3\}$. In the linear construction \eqref{eq:three-observations}, both errors vanish.
+
+Define the join of triples $P$ and $Q$ by $(P \vee Q)_i = P_iQ_i$. The components remain determined by their respective groups $M_i$, and the Shannon inequalities give $\rec(P \vee Q) \leq \rec(P) + \rec(Q)$. For the meet, we must control both the common-information errors of its components and the reconstruction error of the resulting triple, so that we can apply the construction repeatedly.
+
+\begin{lemma}\label{lem:meet}
+Let $P$ and $Q$ be triples in an almost entropic function as above and put $\omega = \mu + \rec(P) + \rec(Q)$. There exists an extension with a triple $J$, which we denote by $P \wedge Q$, satisfying
+\[
+  g(P_i, Q_i; J_i) \leq \omega\quad(i = 1, 2, 3), \qquad
+  \rec(J) \leq 7\omega.
+\]
+Each $J_i$ satisfies $H(J_i \mid P_iQ_i) = 0$ and hence $H(J_i \mid M_i) = 0$. The extension preserves the full joint entropy.
+\end{lemma}
+
+\begin{proof}
+Apply \Cref{lem:ak} to $P_1, Q_1$ with $W = P_2Q_3$ to obtain $J_1$. Taking one component of each triple from different groups allows us to bound each right-hand side of \eqref{eq:tension} by the mutual information between a different pair of groups and reconstruction errors. Write $T_i = P_iQ_i$. In the same order, these bounds are
+\begin{align*}
+  I(T_1; T_3) + H(P_2 \mid P_1P_3), \qquad
+  I(T_1; T_2) + H(Q_3 \mid Q_1Q_2), \\
+  I(T_2; T_3) + H(P_1 \mid P_2P_3) + H(Q_1 \mid Q_2Q_3).
+\end{align*}
+For the first bound, add $P_3$ to the second argument of $I(Q_1; P_2Q_3 \mid P_1)$. The chain rule bounds the term involving $P_2$ by $H(P_2 \mid P_1P_3)$ and the remaining term by $I(T_1; T_3)$. The second bound follows in the same way. For the third bound, add $P_3$ and $Q_2$ to the two arguments and use the chain rule. Since $M_i$ determines $T_i$, we have $I(T_i; T_j) \leq I(M_i; M_j)$. Adding the three bounds gives $g(P_1, Q_1; J_1) \leq \omega$. Apply \Cref{lem:ak} twice more, with cyclic permutations of the indices, to construct $J_2$ and $J_3$. Each extension preserves all previous joint entropies, so $\omega$ is unchanged, and each $J_i$ is determined by $P_iQ_i$ and hence by $M_i$.
+
+To bound the reconstruction error of $J$, we use the following Shannon inequality for arbitrary tuples $D, S, L, R$ (cf.\ \cite{makarychev-et-al-2002-non-shannon}):
+\begin{equation}\label{eq:common-variable}
+  H(D \mid S) \leq H(D \mid L) + H(D \mid R) + I(L; R \mid S).
+\end{equation}
+Indeed, the chain rule gives $H(D \mid S) \leq H(D \mid L) + I(D; L \mid S)$. Adding $R$ to the first argument of the mutual information gives $I(D; L \mid S) \leq I(R; L \mid S) + H(D \mid R)$, which proves the bound.
+
+Since $J_j$ and $J_k$ are determined by $T_j$ and $T_k$, respectively, we have
+\begin{align*}
+  H(T_jT_k \mid J_jJ_k)
+  &= H(T_j \mid J_j) + H(T_k \mid J_k) - I(T_j; T_k) + I(J_j; J_k), \\
+  I(P_jP_k; Q_jQ_k \mid J_jJ_k)
+  &\leq I(P_j; Q_j \mid J_j) + I(P_k; Q_k \mid J_k) + I(M_j; M_k).
+\end{align*}
+For the second inequality, expand the conditional mutual information as a sum of two conditional entropies minus their joint conditional entropy. Apply conditional subadditivity to the first two terms and use the first identity for the last term. We also use $I(T_j; T_k) \leq I(M_j; M_k)$ and $I(J_j; J_k) \geq 0$.
+
+Apply \eqref{eq:common-variable} with $D = J_i, L = P_jP_k, R = Q_jQ_k$, and $S = J_jJ_k$. We have $H(J_i \mid P_jP_k) \leq H(J_i \mid P_i) + H(P_i \mid P_jP_k)$, and the analogous bound holds with $Q$ in place of $P$. Combining these estimates and summing over the three indices gives
+\begin{align*}
+  \rec(J) &\leq \omega + \sum_i \bigl(H(J_i \mid P_i) + H(J_i \mid Q_i)\bigr)
+  + 2\sum_i I(P_i; Q_i \mid J_i) \\
+  &\leq \omega + 2\sum_i g(P_i, Q_i; J_i) \leq 7\omega.
+\end{align*}
+The full joint entropy is unchanged by each application of \Cref{lem:ak}.
+\end{proof}
+
+\subsection{Evaluating finite collections of terms}
+
+The \emph{primitive terms} are the symbols $A_a, \Pi_{s, a}, Z_{i, a}, P_{i, a}, U_a$, and $T_{e, k, a}$ from \Cref{sec:geometry}. We build terms from them using binary joins and meets. We expand derived expressions using their definitions, in particular \eqref{eq:image} and \eqref{eq:composition} for images and compositions, and reduce the indices $a$ modulo three. The order of operands and the bracketing are part of each term, since two expressions defining the same subspace may have different evaluations as triples.
+
+The output inequality must involve only finitely many variables, independent of how many transitions the machine executes. Fix a finite collection $\termset$ of terms containing the primitive terms and closed under taking subterms. We will choose $\termset$ to include the terms needed for the geometric constraints and the initial configuration. Assign a fresh triple of variables to each primitive term and each distinct meet in $\termset$. Evaluate joins by concatenating the corresponding components, without introducing further variables. The components of terms in $\termset$ are thus tuples of variables in $M_1M_2M_3$. In particular, the entropies of terms in $\termset$ remain fixed in any extension of an almost entropic function $h$ on these variables. For a meet in $\termset$, the assigned triple need not satisfy the common-information conditions. Its error contributes to $\err_m(h)$. We evaluate further meets in extensions using \Cref{lem:meet}, assigning the same triple to identical expressions within an evaluation. We use the same notation for a term and its evaluated triple.
+
+To compare evaluated terms, we use the first component of each triple. When the arguments are terms, we write $I(P; Q \mid R)$ for $I(P_1; Q_1 \mid R_1)$, and similarly for unconditional mutual information. Define
+\[
+  h(P) = H(P_1), \qquad [P:Q] = H(P_1 \mid Q_1), \qquad
+  d(P, Q) = [P:Q] + [Q:P].
+\]
+Quantities involving auxiliary variables are computed in the chosen extension of $h$. The three components of a triple in \eqref{eq:three-observations} have the same entropy. If $P$ and $Q$ represent subspaces $U$ and $V$ over $\F_q$ in this way, using the same pair of functionals, then \eqref{eq:rank-entropy} gives $h(P) = \dim_{\F_q}(U)\log_2 q$. Moreover, $[P:Q] = 0$ if and only if $U \leq V$. Thus $[P:Q]$ measures the inclusion error and $d(P, Q)$ the error in equality. The other two components are needed to construct approximate meets. The conditional entropy inequality $[P:R] \leq [P:Q] + [Q:R]$ follows from the chain rule and gives the triangle inequality for $d$.
+
+To account for errors accumulated through nested meets, for a term $V = P \wedge Q$ let $g_i(V) = g(P_i, Q_i; V_i)$ be the common-information error of its $i$th component. Write $g_V = g_1(V)$ and set $g_V = 0$ for terms that are not meets. The accumulated error $\eta(V)$ is the sum of $g_W$ over all occurrences of meet subterms $W$ in $V$, including $V$ itself if it is a meet and counting repeated occurrences separately. For a primitive term, $\eta(V) = 0$. We use the sum $\sigma(V) = \rec(V) + \eta(V)$ to bound both kinds of error.
+
+\begin{lemma}\label{lem:depth}
+Let $h$ be an almost entropic function on the variables in $M_1M_2M_3$. Suppose $\err \geq 0$ bounds $\mu$, all primitive reconstruction errors, and $\rec(V)$ and $g_i(V)$ for every meet $V \in \termset$ and $i = 1, 2, 3$. We can evaluate any further finite collection of terms in a single extension preserving the full joint entropy. For every primitive term $V$ we have $\sigma(V) \leq \err$, and for joins and meets we have
+\begin{equation}\label{eq:depth}
+  \begin{aligned}
+    \sigma(P \vee Q) &\leq \sigma(P) + \sigma(Q), \\
+    \sigma(P \wedge Q) &\leq 8\bigl(\err + \sigma(P) + \sigma(Q)\bigr).
+  \end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Include all subterms of the requested terms and evaluate each after its arguments. Keep the triples assigned to terms in $\termset$, form joins by concatenating components, and use \Cref{lem:meet} for each new meet. Every constructed component is determined by its group $M_i$.
+
+For a join, $\rec$ is subadditive and $\eta$ is additive. For a newly constructed meet $J = P \wedge Q$, \Cref{lem:meet} gives $\rec(J) + g_J \leq 8(\mu + \rec(P) + \rec(Q))$. Add $\eta(P) + \eta(Q)$ to both sides to obtain \eqref{eq:depth}. For a meet in $\termset$, the hypothesis gives $\rec(J) + g_J \leq 2\err$, which also implies the stated bound. The primitive bound follows from $\eta(V) = 0$.
+\end{proof}
+
+These bounds depend on the expression being evaluated, not on the other terms in the extension. In particular, for each finite computation prefix we can evaluate the required terms while preserving the entropy of the initial configuration, provided its term belongs to $\termset$. Since each component of every evaluated term is determined by its group $M_i$, the entropy of every term is bounded by $H_* = H(M_1M_2M_3)$. We need neither a single extension for an infinite computation nor compatible extensions for different prefixes.
+
+\section{Quantitative bounds for geometric operations}\label{sec:stable}
+
+We now express the geometric constraints as entropy equalities, using the same join and meet expressions evaluated as triples that need not arise from subspaces. After defining the total error in these constraints, we use the Shannon inequalities to bound errors in the operations of the simulation.
+
+\subsection{Measuring the total error}
+
+We measure errors in inclusions and equalities by $[P:Q]$ and $d(P, Q)$, respectively. For a collection of triples $P^{(1)}, \ldots, P^{(k)}$, define the \emph{total correlation} of their first components by
+\[
+  \TC(P^{(1)}, \ldots, P^{(k)}) = \sum_{u = 1}^k h(P^{(u)})
+  - h\left(\bigvee_{u = 1}^k P^{(u)}\right).
+\]
+This quantity is nonnegative by subadditivity and vanishes if and only if the first components are jointly independent. Thus $\TC(A_0, A_1, A_2)$ measures the error in the direct-sum condition. For the graph conditions \eqref{eq:graph-exact}, we use the error
+\begin{equation}\label{eq:graph-charge}
+  [F:A \vee B] + [A:F \vee B] + I(F; B).
+\end{equation}
+The three terms correspond to the conditions in \eqref{eq:graph-exact}, using $I(F; B) = \dim(F \cap B)\log_2 q$ in the linear model for the last condition.
+
+For each branch $e$ and index $a$, write $D = D_{e, a}, A = A_a, B = A_{a + 1}, T_k = T_{e, k, a}$, and $S_k = T_k[D]$. In the subspace model, $T_k \cap D$ is the kernel of the restriction of the map to $D$, since we identify $T_k$ with its signed graph. Thus $I(T_k; D) = 0$ expresses injectivity, and $\TC(S_0, \ldots, S_{r - 1}) = 0$ expresses the direct-sum condition. We include these errors together with the error in the graph condition $A \leq T_k \vee B$:
+\begin{equation}\label{eq:split-charge}
+  \Delta_D = \sum_{k < r} \bigl([A:T_k \vee B] + I(T_k; D)\bigr)
+  + \TC(S_0, \ldots, S_{r - 1}).
+\end{equation}
+
+For our reduction, let $\termset$ consist of all primitive terms, the terms used in the entropy errors for the geometric constraints (including the images $S_k$), the initial configuration term defined in \Cref{sec:reduction}, and all their subterms. Assign the triples of variables and form the groups $M_1, M_2, M_3$ as in \Cref{sec:charts}. Let $L_1, \ldots, L_\ell$ consist of $\TC(A_0, A_1, A_2)$; the inclusion errors $[\Pi_{s, a}:A_a], [Z_{i, a}:A_a]$, and $[P_{i, a}:A_a]$ for all applicable indices; the graph errors \eqref{eq:graph-charge} for all shifts and successor maps; the errors $[P:Q]$ for each inclusion $P \leq Q$ in \eqref{eq:target}--\eqref{eq:positive} for its applicable indices; and $\Delta_{D_{e, a}}$ for each $e, a$. The graph error $[A:T_k \vee B]$ is also counted in \eqref{eq:split-charge} so that each $\Delta_D$ bounds the full error needed for the successor images. For an almost entropic function $h$ on these variables, define the total error $\err = \err_m(h)$ by
+\begin{equation}\label{eq:defect}
+  \err = \mu
+  + \sum_{P\text{ primitive}} \rec(P)
+  + \sum_{\substack{V \in \termset\\ V\text{ a meet}}} \left(\rec(V) + \sum_{i = 1}^3 g_i(V)\right)
+  + \sum_{j = 1}^{\ell} L_j.
+\end{equation}
+Every summand is a linear combination of joint entropies with integer coefficients and is nonnegative on every almost entropic function by the Shannon inequalities. All these entropies involve only variables in $M_1M_2M_3$, so we can compute the coefficients from the finite list of terms and constraints. In particular, $\err$ bounds all the errors required in \Cref{lem:depth}.
+
+\subsection{Bounds for inclusions and equalities}
+
+We first show how errors in inclusions and equalities propagate through joins and meets. Suppose $J = P \wedge Q$ and $J' = P' \wedge Q'$ are evaluated in the same extension. Conditional subadditivity and \eqref{eq:common-variable} give
+\begin{equation}\label{eq:directed}
+  \begin{aligned}
+    \relax[P \vee Q:P' \vee Q'] &\leq [P:P'] + [Q:Q'], \\
+    [J:J'] &\leq [P:P'] + [Q:Q'] + g_J + g_{J'}, \\
+    d(J, J') &\leq d(P, P') + d(Q, Q') + g_J + g_{J'}.
+  \end{aligned}
+\end{equation}
+For the second inequality, \eqref{eq:common-variable} and the conditional entropy triangle inequality give the sharper bound
+\[
+  [J:J'] \leq [P:P'] + [Q:Q'] + [J:P] + [J:Q] + I(P'; Q' \mid J').
+\]
+Interchanging the primed and unprimed terms and adding the two bounds gives the inequality for $d(J, J')$, with each of the three summands of $g_J$ and $g_{J'}$ counted once. The coefficient of each input error is one. This allows us to carry an inclusion through successive operations without multiplying the accumulated error by a new constant at each step.
+
+For a term $C = F_1 \wedge \cdots \wedge F_j \wedge A$, with meets grouped from right to left, we also have the following bounds for $1 \leq i \leq j$ and any term $D$ evaluated in the same extension.
+\begin{equation}\label{eq:meet-list}
+  [C:F_i], \ [C:A] \leq \eta(C), \qquad
+  [D:C] \leq [D:A] + \sum_{i = 1}^j [D:F_i] + \eta(C).
+\end{equation}
+For the first bounds, apply the conditional entropy triangle inequality along the path from $C$ to each factor in the meet expression. To prove the last bound, repeatedly apply \eqref{eq:common-variable} to its successive meets. In both cases, $\eta(C)$ bounds the sum of the meet errors.
+
+\subsection{Bounds for images and composition}
+
+An image requires just one meet by \eqref{eq:image}. For images with a common target $B$ whose accumulated meet errors are at most $\gamma$, \eqref{eq:directed} gives
+\begin{equation}\label{eq:image-stability}
+  \begin{aligned}
+    \relax[F[P]:F[Q]] &\leq [P:Q] + 2\gamma, \\
+    [F[P]:G[P]] &\leq [F:G] + 2\gamma, \qquad [F[P]:B] \leq \gamma.
+  \end{aligned}
+\end{equation}
+For the last bound, $[F[P]:B]$ is a summand of $g_{F[P]}$. These estimates do not require the graph conditions to be satisfied.
+
+\begin{lemma}\label{lem:composition}
+For terms $A, B, C, F, G, P$, evaluate the following meets in a common extension:
+\begin{align*}
+  E &= (F \vee G) \wedge (A \vee C), & R &= (F \vee P) \wedge B, \\
+  X &= (E \vee P) \wedge C, & Y &= (G \vee R) \wedge C.
+\end{align*}
+Thus $X = (G \circ F)[P]$ and $Y = G[F[P]]$ by \eqref{eq:image} and \eqref{eq:composition}. If $g_E, g_R, g_X, g_Y \leq \gamma$, then
+\begin{equation}\label{eq:composition-bound}
+  \begin{split}
+    d(X, Y) \leq {}&\TC(A, B, C) + [F:A \vee B] + [G:B \vee C]\\
+    &+ 2[P:A] + 10\gamma.
+  \end{split}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+In this proof, juxtaposition denotes join. To bound $[X:Y]$, we first estimate $I(FP; BC \mid GR)$. We use the chain rule bound $I(U; V \mid SL) \leq I(U; V \mid S) + [L:VS]$ and the bound with $U, V$ interchanged. Applying these bounds and then using conditional subadditivity gives
+\begin{align*}
+  I(FP; BC \mid GR)
+  &\leq I(FP; BC \mid R) + [G:BC] \\
+  &\leq I(FP; B \mid R) + I(FP; C \mid B) + [R:FP] + [G:BC] \\
+  &\leq g_R + \TC(A, B, C) + [F:AB] + [P:A] + [G:BC].
+\end{align*}
+For the last step, use $I(FP; C \mid B) \leq I(A; C \mid B) + [FP:AB]$ and $I(A; C \mid B) \leq \TC(A, B, C)$.
+
+Apply \eqref{eq:common-variable} to bound $[X:Y]$ using the operands $GR, C$ of $Y$, and then apply it again to bound $[X:GR]$ using $FGP, BC$. This gives
+\begin{align*}
+  [X:Y] &\leq [X:GR] + [X:C] + I(GR; C \mid Y), \\
+  [X:GR] &\leq [X:FGP] + [X:BC] + I(FP; BC \mid GR).
+\end{align*}
+Since $[X:FGP] \leq [X:EP] + [E:FG]$ and $[X:BC] \leq [X:C]$, the two bounds combine to give
+\[
+  [X:Y] \leq 2g_X + g_Y + g_E + g_R
+  + \TC(A, B, C) + [F:AB] + [G:BC] + [P:A].
+\]
+For the other direction, two applications of \eqref{eq:common-variable} give
+\begin{align*}
+  [Y:X] &\leq [Y:EP] + [Y:C] + I(EP; C \mid X), \\
+  [Y:EP] &\leq [Y:FGP] + [Y:AC] + I(FG; AC \mid EP).
+\end{align*}
+Here $[Y:FGP] \leq [Y:GR] + [R:FP], [Y:AC] \leq [Y:C]$, and $I(FG; AC \mid EP) \leq I(FG; AC \mid E) + [P:AC] \leq g_E + [P:A]$. Thus
+\[
+  [Y:X] \leq 2g_Y + g_X + g_E + g_R + [P:A].
+\]
+Adding the bounds on $[X:Y]$ and $[Y:X]$ and using $g_E, g_R, g_X, g_Y \leq \gamma$ proves \eqref{eq:composition-bound}.
+\end{proof}
+
+\subsection{Injectivity and independent successor images}
+
+To keep the error coefficients linear in $r$, we bound the entropy loss under each successor map separately and then bound the total correlation of the images.
+
+\begin{lemma}\label{lem:splitting}
+Use the notation of \eqref{eq:split-charge} and let $H_k = T_k[P]$ for a term $P$. Suppose $\eta(H_k), \eta(S_k) \leq \gamma$ for every $k < r$. Then
+\begin{equation}\label{eq:splitting}
+  r h(P) \leq h\left(\bigvee_{k < r} H_k\right) + \Delta_D
+  + r[P:A] + 2r[P:D] + 3r\gamma.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+In this proof, juxtaposition denotes join. For $S = F[P] = (F \vee P) \wedge B$, the chain rule gives
+\[
+  h(S) \geq I(FP; B) - I(FP; B \mid S) \geq I(FP; B) - g_S.
+\]
+Expanding mutual information gives
+\[
+  I(FP; B) = h(P) - I(F; P) + I(F; B) - [P:FB].
+\]
+Use $I(F; P) \leq I(F; D) + [P:D]$ and $[P:FB] \leq [P:A] + [A:FB]$, and drop the nonnegative term $I(F; B)$ to obtain
+\[
+  h(P) - h(S) \leq I(F; D) + [P:D] + [P:A] + [A:F \vee B] + g_S.
+\]
+Apply this bound with $F = T_k$ and $S = H_k$ for each $k < r$. Since $g_{H_k} \leq \gamma$, summing yields
+\[
+  r h(P) - \sum_{k < r} h(H_k)
+  \leq \sum_{k < r} \bigl(I(T_k; D) + [A:T_k \vee B]\bigr)
+  + r[P:D] + r[P:A] + r\gamma.
+\]
+It remains to bound the total correlation of the $r$ images. By conditional subadditivity and \eqref{eq:image-stability},
+\[
+  \TC(H_0, \ldots, H_{r - 1})
+  \leq \TC(S_0, \ldots, S_{r - 1}) + \sum_{k < r} [H_k:S_k]
+  \leq \TC(S_0, \ldots, S_{r - 1}) + r[P:D] + 2r\gamma.
+\]
+For the first inequality, use $h(\bigvee_{k < r} S_k) \leq h(\bigvee_{k < r} H_k) + \sum_{k < r} [S_k:H_k]$ and $h(H_k) - h(S_k) = [H_k:S_k] - [S_k:H_k]$ in the definition of total correlation. Adding the total correlation bound to the summed entropy-loss bound gives \eqref{eq:splitting}.
+\end{proof}
+
+We use the join of all $r$ output images only as a joint tuple and never as an argument of a further meet. Thus the error coefficients in \eqref{eq:splitting} grow at most linearly in $r$, while the individual meet expressions entering the estimate have sizes independent of $r$.
+
+\section{Entropy growth along a computation}\label{sec:amplification}
+
+We now apply the bounds from \Cref{sec:stable} to the counter-machine simulation. We seek an analogue of the geometric growth bound \eqref{eq:exact-growth}, with errors that can be controlled over the course of a computation. We first bound the error for one transition in terms of the current counter values, then choose $r$ so that combining these bounds gives an estimate independent of the number of transitions.
+
+\subsection{Entropy growth in one transition}
+
+Consider a computation with configuration $x_t = (s_t, m_{t, 1}, \ldots, m_{t, d})$ after $t$ transitions. Define
+\[
+  w_t = \sum_i m_{t, i}, \qquad \kappa_t = 1 + d + w_t, \qquad
+  C_t = \cfg(x_t, t \bmod 3), \qquad c_t = h(C_t).
+\]
+Thus $C_t$ represents the current configuration and $c_t$ is the entropy of its first component. Since $w_t$ increases by at most one per transition, $\kappa_t$ grows at most linearly with $t$. Put $\beta = 8^{d + 5}$.
+
+\begin{proposition}\label{prop:growth}
+For every almost entropic function $h$ on the variables in $M_1M_2M_3$ and every finite prefix of a computation, we can evaluate all the required terms in a single extension of $h$ so that
+\begin{equation}\label{eq:growth}
+  r c_t \leq c_{t + 1}
+  + 60r\kappa_t\bigl(1 + \beta 8^{w_t}\bigr)\err
+\end{equation}
+holds at every transition of the prefix. The extension preserves the full joint entropy.
+\end{proposition}
+
+\begin{proof}
+Fix a transition at time $t$. To obtain an entropy analogue of \eqref{eq:exact-growth}, we first bound the errors of the terms used in the transition. We then bound the inclusion errors of the successor images of $C_t$ in $C_{t + 1}$ and estimate their joint entropy.
+
+\emph{Errors of the terms.} Write $w = w_t$ and $\kappa = \kappa_t$, and put
+\[
+  \gamma = \beta 8^w\err, \qquad v = \err + \gamma.
+\]
+We first bound $\sigma$ by $\gamma$ for the individual terms needed in the transition estimates. If $F$ and its target $B$ are primitive terms, \eqref{eq:depth} gives
+\[
+  \sigma(F[P]) \leq 8\sigma(P) + 24\err.
+\]
+Iterating this bound from a primitive term gives $\sigma \leq 5 \cdot 8^n\err$ after $n$ images. In particular, $\sigma(Q_i^n(a)) \leq 5 \cdot 8^n\err$. Each $D_{e, a}$ has $\sigma \leq 24\err$, and a composition of two primitive graphs has $\sigma \leq 40\err$.
+
+For $C_t$, the right-to-left meet expression in \eqref{eq:configuration} starts with $A_{t \bmod 3}$ and has $d + 1$ meets. Every added operand has $\sigma \leq 5 \cdot 8^w\err$. By \eqref{eq:depth}, each meet changes a bound $s$ to at most $8s + 48 \cdot 8^w\err$. Starting from $s = \err$ and summing the recurrence over $d + 1$ meets gives
+\[
+  \sigma(C_t) \leq 8^{d + 2}8^w\err.
+\]
+Since $w_{t + 1} \leq w + 1$, we also have $\sigma(C_{t + 1}) \leq 8^{d + 3}8^w\err$. Applying the bound for $\sigma(F[P])$ gives $\sigma \leq 8^{d + 4}8^w\err + 24\err$ for images of either configuration.
+
+The mixed successor and shift expressions arising during commutation and while carrying the counter-change inclusions through the remaining shifts involve at most $w + 2$ successive images of a primitive term. They therefore have $\sigma \leq 320 \cdot 8^w\err$. In the composition comparisons, $P$ is a shifted counter term with $\sigma(P) \leq 5 \cdot 8^w\err$. The image of $P$ under a composition of two primitive graphs has $\sigma$ at most $8(40 + 5 \cdot 8^w + 1 + 1)\err \leq 376 \cdot 8^w\err$. The remaining meets in \Cref{lem:composition} evaluate either the composition itself or successive images under primitive maps. Each image $T_{e, k, a}[D_{e, a}]$ has $\sigma \leq 216\err$. Since $\beta = 8^{d + 5}$, all these bounds are at most $\gamma$. We use $\eta(V) \leq \sigma(V)$ and $g_V \leq \eta(V)$ for all these terms. The join of all $r$ successor images is used only as a joint tuple, so it requires no such bound. By \Cref{lem:depth}, the terms for all transitions of a finite prefix can be evaluated in one extension with the stated bounds at each transition.
+
+\emph{Commuting a successor map with the shift.} Fix a branch $e$ and a successor index $k$, and write $T_a = T_{e, k, a}$. Let $P = Q_i^n(a)$ with $n \leq w$. We have $[P:A_a] \leq \err$ for $n = 0$ by the definition of $\err$, and $[P:A_a] \leq \gamma$ for $n > 0$ by \eqref{eq:image-stability}. Thus $[P:A_a] \leq v$. Apply \Cref{lem:composition} to the compositions on both sides of \eqref{eq:commute} and then apply \eqref{eq:image-stability} to the graph inclusion in \eqref{eq:commute}. Each composition error is at most $3\err + 2v + 10\gamma \leq 12v$, since the errors in the direct-sum and graph conditions are bounded by $\err$. The intervening inclusion contributes at most $\err + 2\gamma \leq 2v$. Adding gives
+\[
+  [T_{a + 1}[U_a[P]]:U_{a + 1}[T_a[P]]] \leq 26v.
+\]
+Write $U_b^{(n)}[P]$ for $n$ successive shift images of $P$, starting with $U_b$ for $n > 0$, and set $U_b^{(0)}[P] = P$. For fixed $i, b, e, k$ and $0 \leq n \leq w$, let $\varepsilon_n$ be the error in the inclusion of $T_{b + n}[U_b^{(n)}[Z_{i, b}]]$ in $U_{b + 1}^{(n)}[T_b[Z_{i, b}]]$. The preceding commutation bound and \eqref{eq:image-stability} give $\varepsilon_0 = 0$ and, for $n < w$, $\varepsilon_{n + 1} \leq \varepsilon_n + 26v + 2\gamma \leq \varepsilon_n + 28v$. Therefore
+\begin{equation}\label{eq:iterate}
+  [T_{b + n}[U_b^{(n)}[Z_{i, b}]]:U_{b + 1}^{(n)}[T_b[Z_{i, b}]]] \leq 28nv.
+\end{equation}
+The unit coefficient of $\varepsilon_n$ keeps this bound linear in the number of shifts.
+
+\emph{Transport to the next configuration.} Let $C = C_t, C' = C_{t + 1}, a = t \bmod 3$, and $D = D_{e, a}$ for the branch $e$ taken at time $t$. The factor $\Pi_{s_t, a}$ of $C$ represents the current state. If the machine tests counter $i$ of positive value $n$, the inclusions in \eqref{eq:positive} and repeated application of \eqref{eq:image-stability} give $[Q_i^n(a):P_{i, a}] \leq n(\err + 2\gamma)$. For the zero branch, $Z_{i, a}$ is already a factor of $C$. Applying \eqref{eq:meet-list} (and \eqref{eq:common-variable} when $D$ is a meet) gives the following bounds in all three cases.
+\begin{equation}\label{eq:domain-error}
+  [C:A_a] \leq \gamma, \qquad
+  [C:D] \leq 3\gamma + \kappa(\err + 2\gamma).
+\end{equation}
+Fix a successor $T = T_{e, k, a}$ and let $\Pi_{s', a + 1}$ be its target state term. By \eqref{eq:target} and \eqref{eq:image-stability}, $[T[C]:\Pi_{s', a + 1}] \leq [C:D] + 2\gamma + \err$. For counter $i$, let $n = m_{t, i}$ and $b = a - n$. First use \eqref{eq:iterate} to move the successor past $n$ shifts at a cost of at most $28nv$. If the counter is unchanged or incremented, apply the corresponding inclusion of \eqref{eq:covariance} with source index $b$, at a cost of at most $\err$, and carry it through the $n$ remaining shifts, adding at most $2n\gamma$. If the counter is decremented, then $n > 0$ and the first two maps after commutation are $T_{e, k, b}$ and $U_{b + 1}$. Apply the decrement inclusion with source index $b$ and carry it through $n - 1$ remaining shifts. In all three cases we obtain
+\begin{equation}\label{eq:counter-transport}
+  [T_{e, k, a}[Q_i^{m_{t, i}}(a)]:Q_i^{m_{t, i} + \delta_{e, i}}(a + 1)]
+  \leq (30m_{t, i} + 1)v.
+\end{equation}
+
+For any factor $F$ of $C$, \eqref{eq:meet-list} and \eqref{eq:image-stability} give $[T[C]:T[F]] \leq 3\gamma$. Thus, by \eqref{eq:counter-transport}, the error in the inclusion of $T[C]$ in the $i$th counter factor of $C'$ is at most $(30m_{t, i} + 4)v$. For the state factor, the bound on $[C:D]$ in \eqref{eq:domain-error} gives $[T[C]:\Pi_{s', a + 1}] \leq (2\kappa + 5)v$. Also $[T[C]:A_{a + 1}] \leq \gamma$. Applying \eqref{eq:meet-list} to $C'$ and summing the counter costs using $w_t = \sum_i m_{t, i}$ gives
+\begin{equation}\label{eq:configuration-transport}
+  [T[C]:C'] \leq \bigl(30w_t + 4d + 2\kappa + 8\bigr)v
+  \leq 38\kappa v.
+\end{equation}
+
+\emph{Growth of configuration entropy.} Apply \Cref{lem:splitting} with $P = C$. The total error $\err$ bounds $\Delta_D$, and \eqref{eq:domain-error} bounds $[C:A_a]$ and $[C:D]$. It remains to compare the joint entropy of the successor images with the entropy of $C'$. Conditional subadditivity and \eqref{eq:configuration-transport} give
+\[
+  h\left(\bigvee_{k < r} T_{e, k, a}[C]\right)
+  \leq h(C') + 38r\kappa v.
+\]
+Combining \eqref{eq:splitting} with \eqref{eq:domain-error} and the last bound, and using $\Delta_D \leq \err$, gives
+\begin{align*}
+  r h(C) - h(C') &\leq 38r\kappa v + \err + 4r\gamma
+  + 2r\bigl(3\gamma + \kappa(\err + 2\gamma)\bigr) \\
+  &\leq r(42\kappa + 10)v \leq 60r\kappa v.
+\end{align*}
+Substituting the definition of $v$ proves \eqref{eq:growth}.
+\end{proof}
+
+\subsection{The bound for nonhalting computations}
+
+To make the growth factor dominate the exponential factor in the error estimate, set $r = 16$. Let $m = w_0$ be the initial sum of the counters, so $\kappa_0 = 1 + d + m$. Define the computable positive integer
+\begin{equation}\label{eq:K}
+  K(m) = 240(1 + \beta)\kappa_0 8^m.
+\end{equation}
+If $p_t$ is the coefficient of $\err$ in \eqref{eq:growth}, the bounds $w_t \leq m + t$ and $\kappa_t \leq \kappa_0 + t \leq \kappa_0(t + 1)$ give
+\[
+  \frac{p_t}{r^{t + 1}} \leq 60(1 + \beta)\kappa_0 8^m\frac{t + 1}{2^t},
+  \qquad \sum_{t \geq 0} \frac{t + 1}{2^t} = 4.
+\]
+The sum of $p_t/r^{t + 1}$ over the transitions of any finite computation prefix is therefore at most $K(m)$.
+
+\begin{proposition}\label{prop:nonhalting}
+Suppose the initial configuration term $\cfg(x_0, 0)$ belongs to $\termset$ and the computation from $x_0$ does not halt. Then every almost entropic function on the variables in $M_1M_2M_3$ satisfies
+\[
+  h(\cfg(x_0, 0)) \leq K(m)\err.
+\]
+\end{proposition}
+
+\begin{proof}
+Fix such an almost entropic function $h$ and let $H_* = H(M_1M_2M_3)$. First consider a finite computation prefix of $N$ transitions, without assuming that the computation continues beyond this prefix. Apply \Cref{prop:growth} to the prefix. The extension preserves the full joint entropy, so $c_N \leq H_*$. Divide the inequality for transition $t$ by $r^{t + 1}$ and sum over $0 \leq t < N$. The intermediate configuration entropies cancel, giving
+\begin{equation}\label{eq:prefix-bound}
+  c_0 \leq \frac{c_N}{r^N}
+  + \err\sum_{t = 0}^{N - 1} \frac{p_t}{r^{t + 1}}
+  \leq \frac{H_*}{r^N} + K(m)\err.
+\end{equation}
+Both $\err$ and $H_*$ depend only on $h$, as does $c_0 = h(\cfg(x_0, 0))$ since $\cfg(x_0, 0) \in \termset$. For a nonhalting computation, we may therefore let $N$ tend to infinity, even though the extension may vary with $N$.
+\end{proof}
+
+\section{The reduction to information inequalities}\label{sec:reduction}
+
+We now construct the output inequality \eqref{eq:output} for input $m$ to the fixed machine $M$ and use the geometric realization of a halting computation to obtain a counterexample when $M(m)$ halts.
+
+\subsection{Constructing the information inequality}
+
+On input $m$, the initial configuration of $M$ is $(s_0, m, 0, \ldots, 0)$. Write $\cfg_m = \cfg((s_0, m, 0, \ldots, 0), 0)$ for the term representing this configuration in $A_0$.
+
+To construct the output inequality, list the primitive terms associated with \Cref{sec:geometry}, with $r = 16$. List the terms used in the entropy errors for the geometric constraints in \Cref{sec:stable}, substituting the definitions of $D_{e, a}$. Expand $\cfg_m$ using \eqref{eq:configuration} and \eqref{eq:counter-term}, and expand all images and compositions using \eqref{eq:image} and \eqref{eq:composition}. Let $\termset$ contain the resulting terms and all their subterms, together with all primitive terms. Assign a fresh triple of variables to each primitive term and each distinct meet in $\termset$, represent joins by concatenating components, and form $M_1, M_2, M_3$ as in \Cref{sec:charts}. The errors in \Cref{sec:stable} now determine $\err_m$ by \eqref{eq:defect}. Since the meet $\cfg_m$ belongs to $\termset$, its first component is one of the variables of the output inequality, with entropy $h(\cfg_m)$.
+
+Compute $K(m)$ by \eqref{eq:K} and expand \eqref{eq:output} into a linear combination of joint entropies with integer coefficients. This requires only the finite list of terms and constraints, not the execution of the machine. With the machine and $r$ fixed, the additional terms for $\cfg_m$, and hence the variables and coefficients of the output inequality, depend computably on $m$. The entropy extensions used in the validity proof need not be constructed by the reduction.
+
+If $M(m)$ does not halt, \Cref{prop:nonhalting} establishes validity of \eqref{eq:output} for every entropic function on the variables of the inequality.
+
+\subsection{Constructing a counterexample from a halting computation}
+
+Suppose $M(m)$ halts and take the realization in \Cref{prop:rank-witness} over an arbitrary finite field $\F_q$. Let $W = A_0 \oplus A_1 \oplus A_2$ be its ambient vector space. Choose independent uniform random linear functionals $\xi, \zeta \in W^*$. For each primitive term and each meet in $\termset$, assign the triple in \eqref{eq:three-observations} for its subspace. For a join, concatenate the corresponding components. By \eqref{eq:rank-entropy}, the joint entropies of restrictions of the same functional are the dimensions of the corresponding subspace sums multiplied by $\log_2 q$.
+
+Any two components of each triple determine the third, and the groups $M_1, M_2, M_3$ are pairwise independent. In each component, the tuple obtained by a join and the restriction of the corresponding functional to the subspace sum determine one another, while a meet is assigned the restriction to the intersection. The common-information property established in \Cref{sec:charts} therefore applies to every meet in $\termset$. All reconstruction and common-information errors vanish, as does $\mu$. The remaining errors vanish by the geometric constraints verified in \Cref{sec:witness}. Since the initial configuration subspace contains the root vector in \eqref{eq:root}, we obtain
+\[
+  \err_m = 0, \qquad h(\cfg_m) \geq \log_2 q > 0.
+\]
+This refutes \eqref{eq:output}. All the variables of the inequality are linear images of the uniform random vector $(\xi, \zeta)$ in $W^* \oplus W^*$, so the construction gives a linear counterexample over every finite field.
+
+Combining the two cases, we have established
+\[
+  \bigl(K(m)\err_m(h) - h(\cfg_m) \geq 0\bigr)\text{ is valid}
+  \quad \Longleftrightarrow \quad M(m)\text{ does not halt}.
+\]
+Since the map from $m$ to the information inequality is computable and the nonhalting problem for $M$ is $\Pi^0_1$-complete, this establishes $\Pi^0_1$-hardness of IIP. Together with the upper bound recalled in the introduction, this proves \Cref{thm:main}.
+
+\section{Conclusion}\label{sec:conclusion}
+
+We have established undecidability of unconditional information inequalities by controlling the accumulation of errors in an information-theoretic simulation of a counter machine. The proof here allows the number of variables to vary with the input. The supplementary formalization~\cite{franks-math} extends the construction to establish $\Pi^0_1$-completeness of IIP for all sufficiently large fixed $n$, as well as the corresponding strengthening for the linear rank and subgroup-index problems. It remains to determine the smallest fixed number of variables for which undecidability holds. For $n \leq 3$, the Shannon inequalities suffice to decide validity, whereas the case $n = 4$ remains open. For bag containment, one can similarly ask how many variables are needed in the contained query for undecidability.
+
+The reduction to directed graphs does not by itself settle the corresponding problems for simple undirected graphs. For such graphs, Hatami and Norine~\cite{hatami-norine-2011-undecidability} established undecidability of general linear inequalities in graph homomorphism densities. Blekherman et al.~\cite{blekherman-et-al-2025-domination} ask the corresponding question for multiplicative inequalities. One such recognition problem arises from Sidorenko's conjecture. A bipartite graph $H$ has Sidorenko's property if
+\[
+  t(H, T) \geq t(K_2, T)^{|E(H)|}
+\]
+for every finite simple graph $T$ with $|V(T)| > 0$, where $t(F, T) = \hom(F, T)/|V(T)|^{|V(F)|}$. The right-hand side is the density of a matching, so adjoining isolated vertices to equalize the orders of the two graphs turns this into a homomorphism domination problem. Although a recent preprint~\cite{openai-2026-sidorenko-counterexample} presents a counterexample to Sidorenko's conjecture, to our knowledge the problem of deciding whether a given bipartite graph has this property remains open.
+
+Undecidability of IIP does not rule out effective approximation of the almost entropic cone. Indeed, the finite-prefix estimate \eqref{eq:prefix-bound} applies also to halting computations. If $M(m)$ halts after $T$ transitions, the estimate gives $h(\cfg_m) - K(m)\err_m(h) \leq 16^{-T}H_*$. Thus, among almost entropic functions normalized by $H_* = 1$, the maximum violation of the output inequality is at most $16^{-T}$. Given $m$ and a positive rational $\varepsilon$, suppose we are promised that the associated inequality is either valid or has a normalized violation of at least $\varepsilon$. Choose a nonnegative integer $N$ with $16^{-N} < \varepsilon$ and check whether $M(m)$ reaches a halting state at any time from $0$ through $N$. A halt certifies invalidity. If no halt is observed, any later halt would give a maximum normalized violation below $\varepsilon$, so the promise implies validity. More generally, one can ask whether, for each fixed $n$, the compact section $\{h \in \overline{\Gamma_n^*}:h([n]) = 1\}$ can be approximated algorithmically by rational polytopes to arbitrary prescribed accuracy in Hausdorff distance.
+
+\bibliographystyle{alpha}
+\bibliography{references}
+
+\end{document}

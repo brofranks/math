@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', '**/paper/**', 'LICENSE']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        # One entry per Lake project directory, with an `<Name>Checks.lean` file of
+        # `#print axioms` commands for its headline theorems, an `<Name>Lint.lean` file
+        # running Mathlib's environment linters, and a `comparator.json` naming the theorems
+        # of `Challenge.lean`.
+        include:
+          - project: information-inequalities
+            checks: IIPChecks.lean
+            lint: IIPLint.lean
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Forbid sorry, admit, native_decide and axiom declarations
+        # grep exits 1 when nothing matches, 0 on a match and 2 on an error.
+        # `Challenge.lean` states the headline theorems with `sorry` for Comparator.
+        run: |
+          if grep -rnE --include='*.lean' --exclude-dir=.lake --exclude=Challenge.lean \
+              '\b(sorry|admit|native_decide)\b|^\s*((private|protected|noncomputable|unsafe)\s+)*axiom\s' .
+          then exit 1
+          else test "$?" -eq 1
+          fi
+
+      # The trusted text is `Challenge.lean` with the `Statement.lean` files it imports. Keep it
+      # closed: these files may import only Mathlib and each other.
+      - name: Check that statement files import only Mathlib and statement files
+        # The last grep exits 1 when every import is allowed, 0 on another import and 2 on an error.
+        run: |
+          if find . -path ./.lake -prune -o \( -name Statement.lean -o -name Challenge.lean \) \
+              -exec grep -HE '^(public )?import ' {} + |
+            grep -vE ':(public )?import (Mathlib\.[A-Za-z0-9.]+|[A-Za-z0-9.]+\.Statement)$'
+          then exit 1
+          else test "$?" -eq 1
+          fi
+
+      # Installs the toolchain from lean-toolchain, runs `lake exe cache get` and
+      # `lake build --wfail`, which fails on any warning.
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: ${{ matrix.project }}
+          build-args: "--wfail"
+
+      - name: Run environment linters
+        env:
+          LINT: ${{ matrix.lint }}
+        run: lake env lean -DwarningAsError=true "$LINT"
+
+      - name: Check headline declarations and their axioms
+        shell: bash
+        env:
+          CHECKS: ${{ matrix.checks }}
+        run: |
+          lake env lean -DwarningAsError=true "$CHECKS" | tee .lake/checks.txt
+          awk '$1 == "#print" && $2 == "axioms" {print $3}' "$CHECKS" > .lake/expected-names
+          test -s .lake/expected-names
+          sed -nE "s/^'([^']+)' depends on axioms: \[propext, Classical\.choice, Quot\.sound\]$/\1/p" .lake/checks.txt > .lake/checked-names
+          diff -u .lake/expected-names .lake/checked-names
+
+      # Bubblewrap is Comparator's sandbox. Ubuntu 24.04 restricts the unprivileged user
+      # namespaces it needs.
+      - name: Install the Comparator sandbox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # Checks in a sandbox that the library proves exactly the statements of `Challenge.lean`
+      # with only the permitted axioms, with Lean's kernel and the five independent checkers
+      # bundled with Lean.
+      - name: Compare the headline theorems with the challenge
+        run: lake comparator --paranoid
